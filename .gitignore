@@ -4,3 +4,5 @@ __pycache__/
 go.work
 go.work.sum
 coverage.out
+testdata/php/vendor/
+testdata/php/composer.lock

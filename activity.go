@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,9 +18,14 @@ import (
 
 // Attributes holds JSON-compatible values and maps directly to a native JSON column.
 // Decoded numbers are json.Number so large integer identifiers do not lose precision.
+// Empty attributes are stored as [], and a JSON list is read with its indexes as keys,
+// as the PHP package's collection casts write and read them.
 type Attributes map[string]any
 
 func (a Attributes) Value() (driver.Value, error) {
+	if len(a) == 0 {
+		return "[]", nil
+	}
 	data, err := json.Marshal(a)
 	return string(data), err
 }
@@ -39,7 +45,18 @@ func (a *Attributes) Scan(src any) error {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
-	return decoder.Decode(a)
+	if trimmed := bytes.TrimSpace(data); len(trimmed) == 0 || trimmed[0] != '[' {
+		return decoder.Decode(a)
+	}
+	var list []any
+	if err := decoder.Decode(&list); err != nil {
+		return err
+	}
+	*a = make(Attributes, len(list))
+	for i, value := range list {
+		(*a)[strconv.Itoa(i)] = value
+	}
+	return nil
 }
 
 const (
