@@ -86,18 +86,47 @@ func From(ctx context.Context) *Logger {
 
 // AuthCauser resolves the current native auth user with a concrete model type.
 // Configure this instead of guessing the application's polymorphic user name.
+// It resolves nil when the route authenticates another user type, so applications
+// with several user models can combine one resolver per type with FirstCauser.
 func AuthCauser[T any](kind string, attributes func(*T) Attributes) func(context.Context) (*Reference, error) {
 	return func(ctx context.Context) (*Reference, error) {
 		id := auth.ID(ctx)
 		if id == "" {
 			return nil, nil
 		}
+		user, ok := authUser[T](ctx)
+		if !ok {
+			return nil, nil
+		}
 		ref := &Reference{Type: kind, ID: id}
 		if attributes != nil {
-			ref.Attributes = attributes(auth.User[T](ctx))
+			ref.Attributes = attributes(user)
 		}
 		return ref, nil
 	}
+}
+
+// FirstCauser returns the first non-nil causer, or the first error, from resolvers in order.
+func FirstCauser(resolvers ...func(context.Context) (*Reference, error)) func(context.Context) (*Reference, error) {
+	return func(ctx context.Context) (*Reference, error) {
+		for _, resolve := range resolvers {
+			ref, err := resolve(ctx)
+			if err != nil || ref != nil {
+				return ref, err
+			}
+		}
+		return nil, nil
+	}
+}
+
+// authUser reports false instead of panicking when the route's guard authenticates another type.
+func authUser[T any](ctx context.Context) (user *T, ok bool) {
+	defer func() {
+		if recover() != nil {
+			user, ok = nil, false
+		}
+	}()
+	return auth.User[T](ctx), true
 }
 
 // CleanCommand exposes the configured cleanup action as activitylog:clean.
