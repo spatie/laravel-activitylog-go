@@ -68,6 +68,8 @@ func logImport(ctx context.Context) (activitylog.Record, error) {
 
 `record.ActivityData().Property("request.ip", "unknown")` reads a dot-separated property. A missing key returns the supplied fallback. Explicit JSON null stays nil. Properties are separate from `AttributeChanges`.
 
+Empty properties and changes are stored as `[]`, as the PHP package stores an empty collection. A JSON list written by PHP, such as `withProperties(['go', 'php'])`, is read with its indexes as keys, so `Property("1", nil)` returns `"php"`.
+
 ## Setting custom created date
 
 Use `CreatedAt(date.Now(ctx).AddDate(0, 0, -10))` for historical records. Otherwise the package uses the framework's testable clock.

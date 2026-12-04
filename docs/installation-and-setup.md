@@ -55,6 +55,12 @@ func activityPackage() *activitylog.Package {
 
 Set `Config.Store` to `activitylog.SQLStore{Table: "audit_entries"}` to use a custom table. Set `Config.Connection` to use a configured audit connection. Add your own migration for the custom table and set `SkipMigrations` to omit the default table.
 
+## Sharing the table with the PHP package
+
+An application that shares its database with a PHP app can use the PHP package's `activity_log` table. Set `SkipMigrations`, since the PHP app owns the table. With version 5 of the PHP package, keep the default `SQLStore`.
+
+Version 4 of the PHP package has no `attribute_changes` column. Set `Config.Store` to `activitylog.V4Store{}` for its table. It saves `AttributeChanges` under the `attributes` and `old` keys of `properties`, as version 4 logs model events, and reads those keys back into `AttributeChanges`. It reads `batch_uuid` into `Extra`, so activities from a PHP `LogBatch` can be grouped, and saves an `Extra["batch_uuid"]` set by a [before-logging hook](advanced-usage/before-logging-hook.md#example-batch-uuid).
+
 ## Database transactions
 
 Pass the context from `db.Transaction` to model operations and logging. Without buffering, activities on the same connection as their subject are rolled back together.

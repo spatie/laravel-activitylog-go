@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,9 +18,14 @@ import (
 
 // Attributes holds JSON-compatible values and maps directly to a native JSON column.
 // Decoded numbers are json.Number so large integer identifiers do not lose precision.
+// Empty attributes are stored as [], and a JSON list is read with its indexes as keys,
+// as the PHP package's collection casts write and read them.
 type Attributes map[string]any
 
 func (a Attributes) Value() (driver.Value, error) {
+	if len(a) == 0 {
+		return "[]", nil
+	}
 	data, err := json.Marshal(a)
 	return string(data), err
 }
@@ -39,7 +45,18 @@ func (a *Attributes) Scan(src any) error {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
-	return decoder.Decode(a)
+	if trimmed := bytes.TrimSpace(data); len(trimmed) == 0 || trimmed[0] != '[' {
+		return decoder.Decode(a)
+	}
+	var list []any
+	if err := decoder.Decode(&list); err != nil {
+		return err
+	}
+	*a = make(Attributes, len(list))
+	for i, value := range list {
+		(*a)[strconv.Itoa(i)] = value
+	}
+	return nil
 }
 
 const (
@@ -141,11 +158,15 @@ func (s SQLStore) table() string {
 }
 
 func (s SQLStore) Save(ctx context.Context, a *Activity) (Record, error) {
-	v, err := a.values()
+	return save(ctx, s.table(), a, (*Activity).values)
+}
+
+func save(ctx context.Context, table string, a *Activity, values func(*Activity) (db.Values, error)) (Record, error) {
+	v, err := values(a)
 	if err != nil {
 		return nil, err
 	}
-	id, err := db.Table(s.table()).InsertGetID(ctx, v)
+	id, err := db.Table(table).InsertGetID(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -167,10 +188,14 @@ func (a *Activity) values() (db.Values, error) {
 }
 
 func (s SQLStore) SaveBatch(ctx context.Context, activities []*Activity) error {
+	return saveBatch(ctx, s.table(), activities, (*Activity).values)
+}
+
+func saveBatch(ctx context.Context, table string, activities []*Activity, toValues func(*Activity) (db.Values, error)) error {
 	var rows []db.Values
 	var previous []string
 	for _, a := range activities {
-		values, err := a.values()
+		values, err := toValues(a)
 		if err != nil {
 			return err
 		}
@@ -181,7 +206,7 @@ func (s SQLStore) SaveBatch(ctx context.Context, activities []*Activity) error {
 		slices.Sort(keys)
 		// Bound query size and keep consecutive records with the same columns together.
 		if len(rows) > 0 && (!slices.Equal(keys, previous) || len(rows)*len(keys) > 500) {
-			if err := db.Table(s.table()).Insert(ctx, rows...); err != nil {
+			if err := db.Table(table).Insert(ctx, rows...); err != nil {
 				return err
 			}
 			rows = nil
@@ -192,7 +217,7 @@ func (s SQLStore) SaveBatch(ctx context.Context, activities []*Activity) error {
 	if len(rows) == 0 {
 		return nil
 	}
-	return db.Table(s.table()).Insert(ctx, rows...)
+	return db.Table(table).Insert(ctx, rows...)
 }
 
 func (s SQLStore) Query(ctx context.Context, filter Filter) ([]Record, error) {
@@ -208,7 +233,11 @@ func (s SQLStore) Query(ctx context.Context, filter Filter) ([]Record, error) {
 }
 
 func (s SQLStore) Clean(ctx context.Context, cutoff time.Time, log *string) (int64, error) {
-	q := db.Table(s.table()).WhereLt("created_at", cutoff)
+	return clean(ctx, s.table(), cutoff, log)
+}
+
+func clean(ctx context.Context, table string, cutoff time.Time, log *string) (int64, error) {
+	q := db.Table(table).WhereLt("created_at", cutoff)
 	if log != nil {
 		q = q.WhereEq("log_name", *log)
 	}

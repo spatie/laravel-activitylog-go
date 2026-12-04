@@ -1,0 +1,12 @@
+{
+    "description": "Writes and reads activity_log rows with v4 of the PHP package for the round-trip tests",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "orchestra/testbench": "^10.0",
+        "spatie/laravel-activitylog": "^4.10"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
