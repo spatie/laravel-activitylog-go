@@ -7,7 +7,9 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -250,7 +252,16 @@ func getPath(values Attributes, path string) (any, bool) {
 		case map[string]any:
 			m = v
 		default:
-			return nil, false
+			list := reflect.ValueOf(value)
+			if list.Kind() != reflect.Slice && list.Kind() != reflect.Array {
+				return nil, false
+			}
+			index, err := strconv.Atoi(key)
+			if err != nil || index < 0 || index >= list.Len() || strconv.Itoa(index) != key {
+				return nil, false
+			}
+			value = list.Index(index).Interface()
+			continue
 		}
 		var ok bool
 		value, ok = m[key]

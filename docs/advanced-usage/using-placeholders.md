@@ -16,3 +16,5 @@ func logWithPlaceholders(ctx context.Context) (activitylog.Record, error) {
 ```
 
 This logs "The subject name is article name, the causer name is user name and Laravel is awesome". Supply model attributes with `ModelReference(model, attributes)` when using saved models. The package does not load them automatically.
+
+A numeric segment indexes into a list, as PHP's `data_get` does. With `WithProperty("files", []string{"a.csv", "b.csv"})`, `:properties.files.1` becomes "b.csv" and `Property("files.1", nil)` returns "b.csv".
