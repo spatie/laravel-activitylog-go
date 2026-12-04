@@ -44,3 +44,23 @@ jobs:
         run: go -C scripts/check-module-archive run .
       - run: go vet ./...
       - run: go test -race -cover ./...
+
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite
+          tools: composer:v2
+      - name: Install the PHP package
+        run: composer install --no-interaction --no-progress --working-dir=testdata/php
+      - name: Test against the PHP package
+        env:
+          ACTIVITYLOG_PHP: required
+        run: go test -race -run PHP ./...

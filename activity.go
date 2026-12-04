@@ -195,16 +195,43 @@ func (s SQLStore) SaveBatch(ctx context.Context, activities []*Activity) error {
 	return db.Table(s.table()).Insert(ctx, rows...)
 }
 
+// storedActivity reads the columns the PHP package's migration leaves nullable.
+type storedActivity struct {
+	ID               int64
+	LogName          *string
+	Description      string
+	SubjectType      *string
+	SubjectID        *string
+	CauserType       *string
+	CauserID         *string
+	Event            *string
+	AttributeChanges Attributes
+	Properties       Attributes
+	CreatedAt        *time.Time
+	UpdatedAt        *time.Time
+}
+
 func (s SQLStore) Query(ctx context.Context, filter Filter) ([]Record, error) {
-	var activities []Activity
-	if err := filter.Apply(db.Table(s.table())).GetInto(ctx, &activities); err != nil {
+	var rows []storedActivity
+	if err := filter.Apply(db.Table(s.table())).GetInto(ctx, &rows); err != nil {
 		return nil, err
 	}
-	result := make([]Record, len(activities))
-	for i := range activities {
-		result[i] = &activities[i]
+	result := make([]Record, len(rows))
+	for i, row := range rows {
+		result[i] = &Activity{ID: row.ID, LogName: deref(row.LogName), Description: row.Description,
+			SubjectType: row.SubjectType, SubjectID: row.SubjectID, CauserType: row.CauserType, CauserID: row.CauserID,
+			Event: deref(row.Event), AttributeChanges: row.AttributeChanges, Properties: row.Properties,
+			CreatedAt: deref(row.CreatedAt), UpdatedAt: deref(row.UpdatedAt)}
 	}
 	return result, nil
+}
+
+func deref[T any](value *T) T {
+	if value == nil {
+		var zero T
+		return zero
+	}
+	return *value
 }
 
 func (s SQLStore) Clean(ctx context.Context, cutoff time.Time, log *string) (int64, error) {

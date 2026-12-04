@@ -34,3 +34,5 @@ func activities(ctx context.Context) ([]activitylog.Record, error) {
 ```
 
 Leave `Logs` empty to retrieve activity from every log.
+
+Log names are strings in Go. A row the PHP package wrote with a NULL log name or event, such as `activity()->inLog(null)->log(...)`, reads as an empty `LogName` or `Event`.
