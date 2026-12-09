@@ -64,6 +64,8 @@ Implement `Query(context.Context, Filter) ([]Record, error)` and `Clean(context.
 | `transformChanges` | `Config.TransformChanges` |
 | subject `beforeActivityLogged` | `Observer.BeforeLogging` |
 | global `beforeLogging` | `Config.BeforeLogging` |
-| `save` | `Config.LogAction`, `SaveFunc`, `Store.Save` |
+| `save` | `Config.LogAction` receives a `SaveFunc` that saves through the configured store or adds the activity to the buffer |
+| `deferUntilAfterCommit` | Automatic when `Config.Buffer` is enabled or `Config.Connection` is set. See [database transactions](../installation-and-setup.md#database-transactions) |
+| `shouldBuffer` | `Config.Buffer`, or an explicit `Logger.Buffered()` scope. Explicit scopes must call `Flush` |
 | cleanup cutoff and deletion | `Config.CleanAction`, `Store.Clean` |
 | causer resolver | `Config.CauserResolver`, `WithCauser` |

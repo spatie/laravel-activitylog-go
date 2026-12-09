@@ -68,7 +68,38 @@ func logImport(ctx context.Context) (activitylog.Record, error) {
 
 `record.ActivityData().Property("request.ip", "unknown")` reads a dot-separated property. A missing key returns the supplied fallback. Explicit JSON null stays nil. Properties are separate from `AttributeChanges`.
 
+`WithProperty` adds or overwrites one key. `WithProperties` replaces all properties that were already set, so call it before adding individual properties you want to keep:
+
+```go
+func logProperties(ctx context.Context) (activitylog.Record, error) {
+	return activitylog.From(ctx).Activity().
+		WithProperty("a", 1).
+		WithProperties(activitylog.Attributes{"b": 2}).
+		WithProperty("c", 3).
+		Log(ctx, "edited")
+}
+```
+
+The saved properties contain only `b` and `c`. `WithProperties` removes `a`.
+
 Empty properties and changes are stored as `[]`, as the PHP package stores an empty collection. A JSON list written by PHP, such as `withProperties(['go', 'php'])`, is read with its indexes as keys, so `Property("1", nil)` returns `"php"`.
+
+## Setting attribute changes
+
+When you [log model events](../advanced-usage/logging-model-events.md), the package records old and new values in `AttributeChanges`. Use `WithChanges` to supply the same format when logging manually:
+
+```go
+func logStatusChange(ctx context.Context, article *Article) (activitylog.Record, error) {
+	return activitylog.Log(ctx, article, "status changed", func(pending *activitylog.Pending) {
+		pending.WithChanges(activitylog.Attributes{
+			"attributes": activitylog.Attributes{"status": "published"},
+			"old":        activitylog.Attributes{"status": "draft"},
+		})
+	})
+}
+```
+
+Read the saved values from `record.ActivityData().AttributeChanges`. Like `WithProperties`, `WithChanges` replaces the entire map rather than merging it with previously supplied changes. It does not change custom properties.
 
 ## Setting custom created date
 
