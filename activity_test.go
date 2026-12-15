@@ -170,6 +170,10 @@ type Article struct {
 
 func (Article) TableName() string { return "articles" }
 
+func (a Article) AuthIdentifier() string  { return strconv.FormatInt(a.ID, 10) }
+func (Article) AuthPassword() string      { return "" }
+func (Article) AuthRememberToken() string { return "" }
+
 type routedArticle struct {
 	ID   string `json:"id"`
 	Slug string `json:"slug"`

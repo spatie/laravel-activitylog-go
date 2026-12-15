@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	al "github.com/spatie/laravel-activitylog-go"
@@ -19,6 +20,10 @@ type Admin struct {
 }
 
 func (Admin) TableName() string { return "admins" }
+
+func (a Admin) AuthIdentifier() string  { return strconv.FormatInt(a.ID, 10) }
+func (Admin) AuthPassword() string      { return "" }
+func (Admin) AuthRememberToken() string { return "" }
 
 func adminOrAuthor() func(c *al.Config) {
 	return func(c *al.Config) {
