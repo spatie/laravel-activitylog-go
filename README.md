@@ -26,10 +26,10 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.4.0`.
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0`.
 
 ```sh
-go get github.com/spatie/laravel-activitylog-go@v0.1.4
+go get github.com/spatie/laravel-activitylog-go@v0.1.5
 ```
 
 Install the package explicitly in `bootstrap/app.go`:
