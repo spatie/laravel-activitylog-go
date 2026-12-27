@@ -3,13 +3,17 @@ title: Installation and setup
 weight: 4
 ---
 
+## Upgrading to v0.1.6
+
+Upgrade Laravel Go to v0.7.0 with this package. Apply the [v0.6 and v0.7 migration steps](https://github.com/laravel/go-framework/blob/v0.7.0/docs/upgrade.md) in order. Check inferred table and resource parameter names, custom commands and jobs, and decimal comparisons before deploying.
+
 The package can be installed with Go modules:
 
 ```sh
-go get github.com/spatie/laravel-activitylog-go@v0.1.5
+go get github.com/spatie/laravel-activitylog-go@v0.1.6
 ```
 
-Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.5.0`. Register the package explicitly in `bootstrap/app.go`:
+Requires Go 1.27 or newer and Laravel Go `go.laravel.com v0.7.0`. Register the package explicitly in `bootstrap/app.go`:
 
 ```go
 import (
